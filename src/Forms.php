@@ -11,14 +11,21 @@ class Forms extends Extension
 {
     public static function boot(): void
     {
+        Admin::extend('forms', __CLASS__);
+
+        if (static::disabled()) {
+            return;
+        }
+
         parent::routes(function (Router $router) {
             $router->resource('forms/submissions', 'LaveroAdmin\Admin\Forms\Controllers\SubmissionController', ['as' => 'forms']);
             $router->resource('forms/definitions', 'LaveroAdmin\Admin\Forms\Controllers\FormController', ['as' => 'forms']);
         });
 
-        Route::middleware('web')->post('forms/{slug}/submit', 'LaveroAdmin\Admin\Forms\Controllers\PublicSubmitController@submit')->name('forms.public.submit');
-
-        Admin::extend('forms', __CLASS__);
+        $throttle = (string) static::config('throttle', '20,1');
+        Route::middleware(['web', 'throttle:' . $throttle])
+            ->post('forms/{slug}/submit', 'LaveroAdmin\Admin\Forms\Controllers\PublicSubmitController@submit')
+            ->name('forms.public.submit');
     }
 
     public static function import(): void

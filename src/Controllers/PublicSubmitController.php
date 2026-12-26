@@ -26,16 +26,43 @@ class PublicSubmitController extends Controller
         }
 
         $rules = [];
-        foreach ((array)$form->fields as $f) {
-            if (!empty($f['name']) && !empty($f['required'])) {
-                $rules[$f['name']] = $f['type'] === 'email' ? 'required|email' : 'required';
+        $allowedNames = [];
+        foreach ((array) $form->fields as $f) {
+            $fieldName = (string) ($f['name'] ?? '');
+            if ($fieldName === '') {
+                continue;
             }
-        }
-        if (!empty($rules)) {
-            $request->validate($rules);
+            $allowedNames[] = $fieldName;
+            $fieldType = (string) ($f['type'] ?? 'text');
+            $fieldRules = [];
+            $fieldRules[] = !empty($f['required']) ? 'required' : 'nullable';
+            if ($fieldType === 'email') {
+                $fieldRules[] = 'email';
+                $fieldRules[] = 'max:255';
+            } elseif ($fieldType === 'number') {
+                $fieldRules[] = 'numeric';
+            } elseif ($fieldType === 'url') {
+                $fieldRules[] = 'url';
+                $fieldRules[] = 'max:2048';
+            } else {
+                $fieldRules[] = 'max:10000';
+            }
+            $rules[$fieldName] = $fieldRules;
         }
 
-        $payload = $request->except(['_token', '_hp_website']);
+        if (!empty($rules)) {
+            $validated = $request->validate($rules);
+            $payload = array_intersect_key($validated, array_flip($allowedNames));
+        } else {
+            $payload = [];
+        }
+
+        $encodedPayload = json_encode($payload, JSON_UNESCAPED_UNICODE);
+        if ($encodedPayload === false || strlen($encodedPayload) > 65536) {
+            return $request->expectsJson()
+                ? response()->json(['status' => false, 'message' => 'Submission payload is too large.'], 422)
+                : back()->withErrors(['payload' => 'Submission payload is too large.']);
+        }
 
         WebFormSubmission::create([
             'form_id' => $form->id,
