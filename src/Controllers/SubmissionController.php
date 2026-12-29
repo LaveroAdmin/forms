@@ -38,7 +38,7 @@ class SubmissionController extends AdminController
         $show->field('status');
         $show->field('ip');
         $show->field('note');
-        $show->field('payload')->unescape()->as(fn($p) => '<pre class="bg-light p-3 border rounded">' . htmlspecialchars(json_encode($p, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) . '</pre>');
+        $show->field('payload')->unescape()->as(fn($p) => '<pre class="la-code-block mb-0">' . htmlspecialchars(json_encode($p, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) . '</pre>');
         $show->field('created_at');
         return $show;
     }
