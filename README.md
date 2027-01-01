@@ -22,6 +22,16 @@ php artisan admin:import forms
 - Submissions inbox (`web_form_submissions` table) with statuses, notes, and IP tracking
 - Full English and Russian localization
 
+## Publishing
+
+Publish extension resources safely for customization:
+
+```bash
+php artisan admin:publish forms
+php artisan vendor:publish --tag=lavero-admin-forms-lang
+php artisan vendor:publish --tag=lavero-admin-forms-migrations
+```
+
 ## License
 
 The MIT License (MIT). See [LICENSE](LICENSE).
